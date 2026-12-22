@@ -96,7 +96,7 @@ class SmartServeTests(TestCase):
         url = ComplaintAttachment.objects.get().image.url
         response = self.client.get(url)
         self.assertEqual((response.status_code, response["Content-Type"]), (200, "image/png"))
-        response.close()
+        b"".join(response.streaming_content)  # read the file, which also closes it
         self.client.logout()
         self.assertEqual(self.client.get(url).status_code, 302)
         self.client.force_login(User.objects.create_user("eve", "eve@x.com", PASSWORD))
@@ -104,7 +104,7 @@ class SmartServeTests(TestCase):
         self.client.force_login(self.root)
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
-        response.close()
+        b"".join(response.streaming_content)  # read the file, which also closes it
 
     def test_old_unsafe_upload_is_downloaded_not_opened(self):
         complaint = Complaint.objects.create(user=self.bob, **self.data)
@@ -113,7 +113,7 @@ class SmartServeTests(TestCase):
         self.client.force_login(self.bob)
         response = self.client.get(item.image.url)
         self.assertTrue(response["Content-Disposition"].startswith("attachment"))
-        response.close()
+        b"".join(response.streaming_content)  # read the file, which also closes it
 
     # Complaints
     def test_admin_sees_full_complaint(self):

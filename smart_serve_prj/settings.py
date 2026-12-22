@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 
+import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -11,11 +12,18 @@ def env_bool(name, default):
 def env_list(name):
     return [item.strip() for item in os.environ.get(name, "").split(",") if item.strip()]
 
-# Local development needs no variables. On a server set DJANGO_DEBUG=False (see README).
-DEBUG = env_bool("DJANGO_DEBUG", True)
+# Render sets these two variables automatically.
+ON_RENDER = "RENDER" in os.environ
+RENDER_HOST = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "")
+
+# Your PC needs no variables. DEBUG is off on Render. On any other server set DJANGO_DEBUG=False.
+DEBUG = env_bool("DJANGO_DEBUG", not ON_RENDER)
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
+if RENDER_HOST:
+    ALLOWED_HOSTS.append(RENDER_HOST)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
 
 if DEBUG:
     SECRET_KEY = SECRET_KEY or "django-insecure-local-development-only"
@@ -29,7 +37,7 @@ else:
     SECURE_SSL_REDIRECT = env_bool("DJANGO_SSL_REDIRECT", True)
     SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "3600"))
     # Turn on only behind a proxy (Nginx etc.) that always sets X-Forwarded-Proto itself.
-    if env_bool("DJANGO_BEHIND_PROXY", False):
+    if env_bool("DJANGO_BEHIND_PROXY", ON_RENDER):
         SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 INSTALLED_APPS = [
@@ -43,6 +51,7 @@ INSTALLED_APPS = [
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # serves CSS when DEBUG is off
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -64,7 +73,13 @@ TEMPLATES = [{
 }]
 WSGI_APPLICATION = "smart_serve_prj.wsgi.application"
 ASGI_APPLICATION = "smart_serve_prj.asgi.application"
-DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
+
+# Your PC uses SQLite (db.sqlite3). Render uses the PostgreSQL address in DATABASE_URL.
+if ON_RENDER and not os.environ.get("DATABASE_URL"):
+    raise ImproperlyConfigured("Set DATABASE_URL on Render. Without it, data is lost on every restart.")
+DATABASES = {"default": dj_database_url.config(
+    default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}", conn_max_age=600, conn_health_checks=True,
+)}
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -78,6 +93,11 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATICFILES_DIRS = []
 STATIC_ROOT = BASE_DIR / "staticfiles"
+if not DEBUG:
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    }
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
