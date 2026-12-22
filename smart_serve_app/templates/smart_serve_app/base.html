@@ -1,0 +1,28 @@
+{% load static %}
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>{% block title %}SmartServe{% endblock %}</title><link rel="stylesheet" href="{% static 'css/style.css' %}"><style>
+.site-footer{margin-left:245px;padding:18px 38px;color:#9292a3;font-size:10px;border-top:1px solid #e9e8f1;background:#fff}
+.messages{margin:12px 0}.message{padding:11px 14px;border-radius:9px;background:#eaf7ef;color:#23784c;font-size:12px;margin:7px 0}.message.error{background:#fff0f0;color:#b33}
+.btn-small{display:inline-block;padding:8px 12px;border-radius:8px;background:#4932d5;color:#fff;font-size:10px;font-weight:700;border:0;cursor:pointer}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}th,td{text-align:left;padding:13px;border-bottom:1px solid #eeedf4;font-size:11px}th{color:#77778e;background:#fafaff}
+textarea{font:inherit}.form-panel .primary{cursor:pointer}.form-error{font-size:10px;color:#c33}.empty{padding:25px;background:#fff;border:1px solid #e9e8f1;border-radius:12px;color:#77778e;font-size:12px}
+.required{color:#c33}.table-wrap{overflow-x:auto;border-radius:12px}.columns{align-items:start}.columns>*{min-width:0}.status{white-space:nowrap}
+.pagination{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:18px;font-size:11px;color:#77778e}
+.row-actions{display:flex;align-items:center;gap:12px}.filter-select{padding:9px 12px;border:1px solid #e9e8f1;border-radius:9px;background:#fff;color:inherit;font-size:11px}
+.photo-list{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}.photo-list img{width:150px;height:120px;object-fit:cover;border-radius:10px;border:1px solid #e9e8f1;display:block}
+.logout-form{margin:0}.logout-form .nav-link{width:100%;border:0;background:none;cursor:pointer;text-align:left}.logout-form .nav-link:hover{background:#f0edff}
+@media(max-width:950px){.site-footer{margin-left:210px;padding:18px 22px}}
+@media(max-width:650px){.site-footer{margin-left:0;padding:14px 18px}.main{margin-left:0!important;padding:0 16px 90px!important}.sidebar{position:relative!important;width:100%!important;height:auto!important;inset:auto!important;display:block!important}.sidebar .brand{margin-bottom:12px!important}.sidebar .nav-title,.sidebar .help-box,.sidebar .user-mini{display:none}.sidebar .side-bottom{display:inline-block;margin:0}.table-wrap table{min-width:560px}.sidebar .nav-link{display:inline-flex;padding:8px}.topbar{height:78px}}
+</style></head><body>
+{% if user.is_authenticated %}
+<div class="app-layout"><aside class="sidebar"><a class="brand" href="{% if user.role == 'ADMIN' %}{% url 'admin_dashboard' %}{% else %}{% url 'dashboard' %}{% endif %}"><span class="brand-icon">S</span> SmartServe</a>
+<p class="nav-title">WORKSPACE</p>
+{% if user.role == "ADMIN" %}
+<a class="nav-link" href="{% url 'admin_dashboard' %}">▦ &nbsp; Admin Dashboard</a><a class="nav-link" href="{% url 'admin_complaints' %}">▤ &nbsp; Manage Complaints</a><a class="nav-link" href="{% url 'admin_notices' %}">▣ &nbsp; Notice Management</a>
+{% else %}
+<a class="nav-link" href="{% url 'dashboard' %}">▦ &nbsp; Dashboard</a><a class="nav-link" href="{% url 'complaints' %}">▤ &nbsp; My Complaints</a><a class="nav-link" href="{% url 'raise_complaint' %}">＋ &nbsp; Raise Complaint</a><a class="nav-link" href="{% url 'notice_board' %}">▣ &nbsp; Notice Board</a>
+{% endif %}
+<div class="side-bottom"><div class="help-box"><strong>Need assistance?</strong><p>Raise a ticket and our team will look into it.</p><a href="{% if user.role == 'ADMIN' %}{% url 'admin_complaints' %}{% else %}{% url 'raise_complaint' %}{% endif %}">Continue →</a></div><div class="user-mini"><span class="avatar">{{ user.first_name|default:user.username|first|upper }}</span><span><b>{{ user.get_full_name|default:user.username }}</b><small>{{ user.email }}</small></span></div><form class="logout-form" method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="nav-link" type="submit">↪ &nbsp; Logout</button></form></div></aside>
+{% endif %}
+{% block content %}{% endblock %}
+{% if user.is_authenticated %}<footer class="site-footer">© {% now "Y" %} SmartServe · Service Request and Maintenance Management System</footer></div>{% endif %}
+</body></html>
