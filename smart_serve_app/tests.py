@@ -10,7 +10,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
-from .models import Complaint, ComplaintAttachment, Notice, User
+from .models import Complaint, ComplaintAttachment, Notice, StoredFile, User
 
 PASSWORD = "Zx9!kkfoo22"
 MEDIA = tempfile.mkdtemp()
@@ -114,6 +114,21 @@ class SmartServeTests(TestCase):
         response = self.client.get(item.image.url)
         self.assertTrue(response["Content-Disposition"].startswith("attachment"))
         b"".join(response.streaming_content)  # read the file, which also closes it
+
+    @override_settings(STORAGES={
+        "default": {"BACKEND": "smart_serve_app.storage.DatabaseStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    })
+    def test_photos_can_be_kept_in_the_database(self):
+        self.client.force_login(self.bob)
+        self.raise_complaint(photo("same.png"), photo("same.png"))
+        self.assertEqual(StoredFile.objects.count(), 2)
+        for item in ComplaintAttachment.objects.all():
+            response = self.client.get(item.image.url)
+            self.assertEqual((response.status_code, response["Content-Type"]), (200, "image/png"))
+            self.assertEqual(b"".join(response.streaming_content), photo().read())
+        StoredFile.objects.all().delete()
+        self.assertEqual(self.client.get(item.image.url).status_code, 404)
 
     # Complaints
     def test_admin_sees_full_complaint(self):

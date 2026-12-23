@@ -90,6 +90,16 @@ class ComplaintAttachment(models.Model):
     def __str__(self):
         return self.complaint.ticket_id
 
+class StoredFile(models.Model):
+    """Photo content on the live site. Used by storage.DatabaseStorage."""
+    name = models.CharField(max_length=255, unique=True)
+    content = models.BinaryField()
+    size = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
 class Notice(models.Model):
     title = models.CharField(max_length=180)
     message = models.TextField()

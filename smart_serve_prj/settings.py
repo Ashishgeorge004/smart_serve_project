@@ -95,7 +95,8 @@ STATICFILES_DIRS = []
 STATIC_ROOT = BASE_DIR / "staticfiles"
 if not DEBUG:
     STORAGES = {
-        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        # Photos are kept in the database, because Render clears the disk on restart.
+        "default": {"BACKEND": "smart_serve_app.storage.DatabaseStorage"},
         "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
     }
 MEDIA_URL = "media/"
